@@ -1,0 +1,32 @@
+{
+  "name": "sg-slack",
+  "version": "1.0.0",
+  "description": "Pull Slack mentions, analyze with Amp, and create Things todos",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts",
+    "dry-run": "DRY_RUN=true tsx src/index.ts",
+    "build": "tsc",
+    "setup": "tsx src/setup.ts"
+  },
+  "keywords": [
+    "slack",
+    "amp",
+    "things",
+    "automation"
+  ],
+  "author": "Joel Horwitz <joel.horwitz@sourcegraph.com>",
+  "license": "MIT",
+  "dependencies": {
+    "@slack/web-api": "^7.12.0",
+    "@sourcegraph/amp-sdk": "^0.1.0-20251029183144-g02378e6",
+    "dotenv": "^17.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.9.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

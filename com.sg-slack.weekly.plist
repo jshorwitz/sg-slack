@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.sg-slack.weekly</string>
+    
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/homebrew/bin/op</string>
+        <string>run</string>
+        <string>--env-file=/Users/joelhorwitz/dev/sg-slack/.env.1password</string>
+        <string>--</string>
+        <string>/opt/homebrew/bin/node</string>
+        <string>/Users/joelhorwitz/dev/sg-slack/dist/index.js</string>
+    </array>
+    
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Weekday</key>
+        <integer>4</integer>
+        <key>Hour</key>
+        <integer>18</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+    
+    <key>StandardOutPath</key>
+    <string>/Users/joelhorwitz/dev/sg-slack/.cache/cron.log</string>
+    
+    <key>StandardErrorPath</key>
+    <string>/Users/joelhorwitz/dev/sg-slack/.cache/cron.error.log</string>
+    
+    <key>WorkingDirectory</key>
+    <string>/Users/joelhorwitz/dev/sg-slack</string>
+    
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    </dict>
+</dict>
+</plist>

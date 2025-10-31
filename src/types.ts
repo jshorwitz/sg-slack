@@ -5,6 +5,7 @@ export interface SlackMention {
   channel: string;
   channelName: string;
   ts: string;
+  threadTs?: string;
   permalink: string;
   timestamp: Date;
 }
@@ -16,6 +17,8 @@ export interface ThingsTask {
   deadline?: string;
   tags?: string[];
   project?: string;
+  estimateMinutes?: number;
+  urgency?: 'low' | 'normal' | 'high';
 }
 
 export interface AmpAnalysisResult {
@@ -23,8 +26,25 @@ export interface AmpAnalysisResult {
   rationale?: string;
 }
 
+export interface TrackedTask {
+  mentionId: string;
+  channel: string;
+  ts: string;
+  threadTs: string;
+  permalink: string;
+  title: string;
+  createdAt: string;
+  when: string;
+  deadline: string;
+  estimateMinutes?: number;
+  calendarEventId?: string;
+  completed?: boolean;
+  slackNotified?: boolean;
+}
+
 export interface State {
   processed: string[];
+  tasks?: TrackedTask[];
   lastRun?: string;
 }
 

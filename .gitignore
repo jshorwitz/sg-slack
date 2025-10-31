@@ -6,15 +6,36 @@ dist/
 
 # Environment variables
 .env
+.env.*
 .env.local
 .env.1password
+.envrc
+.direnv/
+.npmrc
 
 # Cache
 .cache/
 
+# Runtime state and exports
+state.json
+state/*.json
+.state/
+data/
+.data/
+exports/
+export/
+out/
+reports/
+tmp/
+
 # Logs
 *.log
 npm-debug.log*
+logs/
+
+# Coverage
+coverage/
+.nyc_output/
 
 # OS
 .DS_Store

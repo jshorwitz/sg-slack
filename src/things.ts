@@ -1,6 +1,8 @@
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { ThingsTask, SlackMention } from './types.js';
+import { cleanSlackText } from './text.js';
+import { formatYMD, computeDeadline, computeWhen, normalizeEstimateMinutes } from './schedule.js';
 
 const execAsync = promisify(exec);
 
@@ -8,17 +10,38 @@ export function buildThingsURL(
   task: ThingsTask,
   mention: SlackMention
 ): string {
+  const cleanTitle = cleanSlackText(task.title);
+  let cleanNotes = task.notes ? cleanSlackText(task.notes) : '';
+  
+  if (!cleanNotes.includes(mention.permalink)) {
+    cleanNotes = cleanNotes ? `${cleanNotes}\n\nSlack: ${mention.permalink}` : `Slack: ${mention.permalink}`;
+  }
+  
+  const estimate = normalizeEstimateMinutes(task.estimateMinutes);
+  if (estimate) {
+    cleanNotes = `Estimate: ${estimate}m\n\n${cleanNotes}`;
+  }
+  
+  const when = computeWhen(task.urgency);
+  const deadline = computeDeadline(mention.timestamp, task.urgency, task.deadline);
+  
   const defaultTags = ['Slack', 'Mention', `#${mention.channelName}`];
+  if (estimate) {
+    defaultTags.push(`⏱ ${estimate}m`);
+  }
+  if (task.urgency === 'high') {
+    defaultTags.push('Urgent');
+  }
   const allTags = [...defaultTags, ...(task.tags || [])];
 
-  const params = new URLSearchParams();
-  params.set('title', task.title);
-  if (task.notes) params.set('notes', task.notes);
-  if (task.when) params.set('when', task.when);
-  if (task.deadline) params.set('deadline', task.deadline);
-  if (allTags.length > 0) params.set('tags', allTags.join(','));
+  const params: string[] = [];
+  params.push(`title=${encodeURIComponent(cleanTitle)}`);
+  params.push(`notes=${encodeURIComponent(cleanNotes)}`);
+  params.push(`when=${encodeURIComponent(when)}`);
+  params.push(`deadline=${encodeURIComponent(deadline)}`);
+  if (allTags.length > 0) params.push(`tags=${encodeURIComponent(allTags.join(','))}`);
 
-  return `things:///add?${params.toString()}`;
+  return `things:///add?${params.join('&')}`;
 }
 
 export async function createThing(

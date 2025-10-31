@@ -33,6 +33,23 @@ export async function searchMentions(
     for (const match of matches) {
       if (!match.text || !match.ts || !match.channel?.id) continue;
 
+      const threadTs = (match as any).thread_ts || match.ts;
+      let permalink = match.permalink || '';
+      
+      if (!permalink) {
+        try {
+          const permResult = await client.chat.getPermalink({
+            channel: match.channel.id,
+            message_ts: match.ts,
+          });
+          if (permResult.ok && permResult.permalink) {
+            permalink = permResult.permalink;
+          }
+        } catch (error) {
+          console.warn(`Could not fetch permalink for ${match.channel.id}-${match.ts}`);
+        }
+      }
+
       mentions.push({
         id: `${match.channel.id}-${match.ts}`,
         text: match.text,
@@ -40,7 +57,8 @@ export async function searchMentions(
         channel: match.channel.id,
         channelName: match.channel.name || match.channel.id,
         ts: match.ts,
-        permalink: match.permalink || '',
+        threadTs,
+        permalink,
         timestamp: new Date(parseFloat(match.ts) * 1000),
       });
     }
@@ -67,4 +85,37 @@ export async function getUserIdByEmail(
   }
 
   return result.user.id;
+}
+
+export async function postCompletion(
+  client: WebClient,
+  channel: string,
+  threadTs: string,
+  text: string
+): Promise<void> {
+  try {
+    await client.chat.postMessage({
+      channel,
+      thread_ts: threadTs,
+      text,
+    });
+    console.log(`✓ Posted completion notification to Slack`);
+  } catch (error) {
+    console.error(`Failed to post completion notification:`, error);
+  }
+}
+
+export async function getUserName(
+  client: WebClient,
+  userId: string
+): Promise<string> {
+  try {
+    const result = await client.users.info({ user: userId });
+    if (result.ok && result.user) {
+      return result.user.profile?.display_name || result.user.real_name || result.user.name || userId;
+    }
+  } catch (error) {
+    console.warn(`Could not fetch user info for ${userId}`);
+  }
+  return userId;
 }

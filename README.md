@@ -1,14 +1,21 @@
 # sg-slack
 
-Automatically pull Slack mentions of `joel.horwitz@sourcegraph.com`, analyze them with Amp, and create actionable to-dos in Things on macOS.
+Automatically pull your Slack mentions, analyze them with Amp, and create actionable to-dos in Things on macOS.
 
 ## Features
 
-- 🔍 Searches Slack for mentions using the Slack API
-- 🤖 Analyzes each mention with Amp to extract actionable tasks
-- ✅ Creates to-dos in Things with smart tags and context
+- 🔍 Searches Slack for mentions using the Slack API with full permalink and thread tracking
+- 🤖 Analyzes each mention with Amp to extract actionable tasks, time estimates, and urgency
+- ✅ Creates to-dos in Things with cleaned text, smart tags, organized by urgency following GTD principles
+- 📋 **Smart scheduling**:
+  - High urgency → Today
+  - Normal urgency → Tomorrow
+  - Low urgency → Next Monday (Upcoming)
+- ⏰ Automatically sets deadlines based on urgency (high = tomorrow, normal/low = 7 days)
+- 📅 Optional calendar integration to block time for tasks
+- ✅ Detects completed tasks in Things and posts confirmations back to Slack threads
 - 🔐 Secure credential management with 1Password
-- 💾 Tracks processed mentions to avoid duplicates
+- 💾 Tracks processed mentions and task completions to avoid duplicates
 
 ## Quick Start
 
@@ -17,7 +24,7 @@ Automatically pull Slack mentions of `joel.horwitz@sourcegraph.com`, analyze the
 - Node.js 18+
 - [1Password CLI](https://developer.1password.com/docs/cli/get-started/)
 - Things app for macOS
-- Access to Sourcegraph Slack workspace
+- Slack workspace with admin access to create apps
 
 ### Setup
 
@@ -40,7 +47,7 @@ Automatically pull Slack mentions of `joel.horwitz@sourcegraph.com`, analyze the
 3. **Store credentials in 1Password:**
    
    Create a new item in 1Password:
-   - Title: `Sourcegraph Slack Token`
+   - Title: `sg-slack Credentials` (or your preferred name)
    - Vault: `Private` (or your preferred vault)
    - Fields:
      - `credential`: Your Slack user token (xoxp-...)
@@ -65,50 +72,79 @@ op run --env-file=".env.1password" -- npm run dev
 
 ## How It Works
 
-1. **Search**: Queries Slack for all mentions in the last N days (default: 7)
-2. **Analyze**: Sends each mention to Amp for analysis
-3. **Extract**: Amp identifies actionable tasks with titles, notes, and tags
-4. **Create**: Opens Things URLs to create to-dos with context
-5. **Track**: Saves processed message IDs to avoid duplicates
+1. **Check Completions**: Scans Things for completed tasks and posts confirmations to Slack
+2. **Search**: Queries Slack for all mentions in the last N days (default: 7) with permalinks
+3. **Analyze**: Sends each mention to Amp for deep analysis including urgency and time estimates
+4. **Clean**: Removes Slack markup and creates clear, readable task titles
+5. **Schedule**: Applies GTD principles - high urgency to Today, normal to Tomorrow, low to next Monday
+6. **Create Things Task**: Opens Things URLs to create to-dos with enhanced context
+7. **Block Calendar**: Optionally creates calendar events next week to block time for the task
+8. **Track**: Saves processed messages and tracks tasks for completion notifications
 
 ## Configuration
 
 Edit `.env.1password` to change defaults:
 
 ```bash
-SINCE_DAYS="7"        # How many days back to search
-DRY_RUN="false"       # Set to "true" to preview
+SINCE_DAYS="7"                      # How many days back to search
+DRY_RUN="false"                     # Set to "true" to preview
+CALENDAR_ENABLED="true"             # Enable/disable calendar time blocking
+CALENDAR_NAME="your.email@example.com"  # macOS Calendar name to use
+WORK_START_HOUR="10"                # Start time for calendar blocks (24hr)
+WORK_END_HOUR="16"                  # End time for calendar blocks (24hr)
+VIP_USERS=""                        # Comma-separated Slack user IDs for high-priority mentions
 ```
+
+### Calendar Integration
+
+When `CALENDAR_ENABLED=true`, the script will:
+- Create calendar events in macOS Calendar for each task
+- Schedule events for the following week after the mention date
+- Use time estimates from Amp to set event duration
+- Place events sequentially to avoid self-collisions
+- Add Slack permalink in event notes
+
+**Requirements:**
+- macOS Calendar app
+- Grant AppleScript permissions when prompted
+- Specify the correct calendar name in `CALENDAR_NAME`
 
 ## Slack App Setup (Manual)
 
 If you didn't use `npm run setup`:
 
 1. Go to https://api.slack.com/apps?new_app=1
-2. Create a new app in the Sourcegraph workspace
-3. Add **User Token Scopes**:
-   - `search:read` (required)
-   - `users:read.email` (optional)
-4. Install to workspace
-5. Copy the User OAuth Token (starts with `xoxp-`)
-6. Get your Slack user ID from your profile
+2. Create a new app in your Slack workspace
+3. Add **User Token Scopes** under "OAuth & Permissions":
+   - `search:read` (required) - Search Slack messages
+   - `users:read.email` (optional) - Resolve user emails to IDs
+4. Install the app to your workspace
+5. Copy the **User OAuth Token** (starts with `xoxp-`)
+6. Get your Slack user ID:
+   - Click your profile in Slack
+   - Click "More" → "Copy member ID"
+   - Or use the Slack API: `https://slack.com/api/users.profile.get`
 
 ## Project Structure
 
 ```
 sg-slack/
 ├── src/
-│   ├── index.ts       # Main orchestration
-│   ├── setup.ts       # Interactive setup script
-│   ├── slack.ts       # Slack API client
-│   ├── amp.ts         # Amp analysis
-│   ├── things.ts      # Things URL scheme
-│   ├── state.ts       # Processed mentions cache
-│   ├── config.ts      # Configuration loader
-│   └── types.ts       # TypeScript types
+│   ├── index.ts           # Main orchestration & completion checking
+│   ├── setup.ts           # Interactive setup script
+│   ├── slack.ts           # Slack API client (search & notifications)
+│   ├── amp.ts             # Amp analysis with urgency & estimates
+│   ├── things.ts          # Things URL scheme integration
+│   ├── things-bridge.ts   # AppleScript bridge for completion detection
+│   ├── calendar.ts        # macOS Calendar integration
+│   ├── text.ts            # Slack text cleanup utilities
+│   ├── schedule.ts        # Date/time scheduling logic
+│   ├── state.ts           # State management & task tracking
+│   ├── config.ts          # Configuration loader
+│   └── types.ts           # TypeScript types
 ├── .cache/
-│   └── processed.json # Tracked message IDs
-└── .env.1password     # 1Password secret references
+│   └── processed.json     # Tracked messages & tasks
+└── .env.1password         # 1Password secret references
 ```
 
 ## Scheduling (Optional)
@@ -145,6 +181,8 @@ Load it:
 launchctl load ~/Library/LaunchAgents/com.sg-slack.plist
 ```
 
+**Note:** Update paths in the plist to match your system (replace `/Users/joelhorwitz` with your actual home directory).
+
 ## Troubleshooting
 
 **"SLACK_TOKEN is required"**
@@ -163,6 +201,17 @@ launchctl load ~/Library/LaunchAgents/com.sg-slack.plist
 **Things tasks not created**
 - Make sure Things app is installed
 - Try opening a test URL manually: `open "things:///add?title=Test"`
+
+**Calendar events not created**
+- Ensure macOS Calendar app is installed
+- Grant AppleScript permissions to Terminal/your shell
+- Check `CALENDAR_NAME` matches your actual calendar name
+- Try running `osascript -e 'tell application "Calendar" to get name of calendars'` to list calendars
+
+**Completion notifications not working**
+- Things must be running and accessible
+- Grant AppleScript permissions when prompted
+- Check that `.cache/processed.json` contains tracked tasks
 
 ## License
 
